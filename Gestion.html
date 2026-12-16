@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGS Salon — Gestion</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+ :root {
+   --bg: #f3f4f6; --card: #ffffff; --dark: #0f0f11;
+   --gold: #d4af37; --gold-light: #fef9e7; --gold-dark: #b59021;
+   --whatsapp: #1ebe5d; --calendar: #2563eb; --danger: #c53030;
+   --text: #18181b; --muted: #6b7280; --border: #e5e7eb; --radius: 14px;
+ }
+ * { box-sizing: border-box; }
+ body { margin: 0; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); line-height: 1.5; padding-bottom: 50px; }
+ header { position: relative; background: radial-gradient(circle at top, #232329 0%, #0d0d0f 100%); color: white; padding: 38px 16px 30px; text-align: center; border-bottom: 3px solid var(--gold); }
+ .lang-switch { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; background: rgba(255,255,255,0.1); padding: 3px; border-radius: 8px; }
+ .lang-btn { padding: 5px 10px; font-size: 12px; background: transparent; color: #d1d5db; border-radius: 6px; }
+ .lang-btn.active { background: var(--gold); color: #0f0f11; font-weight: 800; }
+ header img { width: 90px; height: 90px; object-fit: cover; border-radius: 50%; border: 2.5px solid var(--gold); display: none; margin: 0 auto 12px; }
+ header h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; }
+ header p { margin: 2px 0; color: #d4d4d8; font-size: 14px; }
+ header a { color: var(--gold); text-decoration: none; font-weight: 600; }
+ .sync-badge { display: inline-block; margin-top: 10px; padding: 3px 12px; border-radius: 999px; font-size: 11px; background: rgba(212, 175, 55, 0.15); color: #fde68a; }
+ nav.main-nav { display: flex; gap: 8px; justify-content: center; padding: 16px 15px; max-width: 760px; margin: 0 auto; }
+ button { border: 0; border-radius: 9px; padding: 11px 14px; font-size: 14px; font-weight: 600; background: var(--dark); color: white; cursor: pointer; }
+ button.tab { flex: 1; background: #ffffff; color: var(--text); border: 1px solid var(--border); }
+ button.tab.active { background: var(--dark); color: var(--gold); border-color: var(--dark); }
+ button.secondary { background: #f3f4f6; color: var(--text); border: 1px solid var(--border); }
+ button.secondary.active { background: var(--dark); color: var(--gold); border-color: var(--dark); }
+ button.danger { background: var(--danger); }
+ button.primary { background: linear-gradient(135deg, var(--gold) 0%, #c49b27 100%); color: #0f0f11; font-weight: 800; width: 100%; padding: 15px; font-size: 16px; margin-top: 20px; }
+ button.sm { padding: 7px 12px; font-size: 13px; margin-top: 8px; margin-right: 6px; }
+ main { max-width: 760px; margin: 0 auto; padding: 0 15px; }
+ .card { background: var(--card); padding: 22px; border-radius: var(--radius); margin-bottom: 16px; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.05); }
+ .hero-card { background: linear-gradient(135deg, #141417 0%, #24242b 100%); color: white; text-align: center; padding: 32px 20px; border: 1px solid rgba(212, 175, 55, 0.35); }
+ .hero-tag { display: inline-block; background: rgba(212, 175, 55, 0.18); color: var(--gold); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+ .hero-card h2 { color: white; font-size: 24px; margin-bottom: 10px; }
+ .hero-card p { color: #d4d4d8; font-size: 14px; max-width: 520px; margin: 0 auto 20px; }
+ .hero-btn { background: linear-gradient(135deg, var(--gold) 0%, #c49b27 100%); color: #0f0f11; font-weight: 800; padding: 14px 28px; font-size: 15px; border-radius: 999px; }
+ .service-showcase, .reviews-grid, .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+ .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+ @media (max-width: 540px) { .service-showcase, .reviews-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+ .svc-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; background: #fafafa; gap: 8px; }
+ .svc-box strong { display: block; font-size: 15px; }
+ .svc-box span { font-size: 12px; color: var(--muted); }
+ .svc-price { font-weight: 800; font-size: 16px; color: #0f0f11; background: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.45); padding: 6px 11px; border-radius: 8px; white-space: nowrap; }
+ .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+ @media (max-width: 540px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
+ .gallery-item { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1 / 1; background: #18181b; border: 1px solid var(--border); }
+ .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+ .gallery-caption { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.8)); color: white; font-size: 12px; padding: 16px 8px 6px; font-weight: 600; }
+ .gallery-del { position: absolute; top: 6px; right: 6px; background: rgba(197, 48, 48, 0.92); color: white; border-radius: 6px; padding: 4px 8px; font-size: 11px; }
+ .review-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 13px; }
+ .stars { color: var(--gold); font-size: 15px; margin-bottom: 4px; }
+ h2 { margin: 0 0 14px; font-size: 20px; }
+ h3 { margin: 0 0 14px; font-size: 17px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+ h4 { margin: 20px 0 8px; font-size: 15px; color: var(--muted); }
+ label { display: block; font-weight: 600; font-size: 13px; margin-top: 14px; color: #374151; }
+ input, select, textarea { width: 100%; padding: 11px 12px; margin-top: 5px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #fff; color: var(--text); font-family: inherit; }
+ .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; margin-top: 8px; }
+ .slot-btn { padding: 10px 6px; background: #f9fafb; color: var(--text); border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-weight: 600; text-align: center; }
+ .slot-btn.selected { background: var(--dark); color: var(--gold); border-color: var(--dark); }
+ .slot-btn:disabled { background: #f3f4f6; color: #9ca3af; text-decoration: line-through; cursor: not-allowed; }
+ .hidden { display: none !important; }
+ .muted { font-size: 13px; color: var(--muted); margin: 4px 0; }
+ .item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+ .item:last-child { border-bottom: 0; padding-bottom: 0; }
+ .success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 16px; border-radius: 10px; margin-top: 18px; font-size: 14px; }
+ .action-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+ .btn-whatsapp, .btn-calendar, .btn-maps { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 16px; color: white; text-decoration: none; border-radius: 9px; font-weight: 700; font-size: 14px; }
+ .btn-whatsapp { background: var(--whatsapp); }
+ .btn-calendar { background: var(--calendar); }
+ .btn-maps { background: var(--dark); color: var(--gold); margin-top: 10px; }
+ .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+ .badge-pending { background: #fef3c7; color: #92400e; }
+ .badge-confirmed { background: #d1fae5; color: #065f46; }
+ .badge-canceled { background: #fee2e2; color: #991b1b; }
+ .admin-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+ .days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+ .day { display: flex; align-items: center; gap: 8px; background: #f9fafb; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); margin-top: 0; cursor: pointer; }
+ .day input { width: auto; margin: 0; }
+ .info-box { background: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.45); padding: 12px; border-radius: 8px; font-size: 13px; color: #78350f; margin-bottom: 12px; }
+ .share-box { margin-top: 16px; padding: 12px; background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; }
+ .stats-bar { display: flex; justify-content: space-between; align-items: center; background: #fafafa; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); margin: 12px 0; font-size: 13px; font-weight: 700; flex-wrap: wrap; gap: 8px; }
+ .qr-poster { border: 2px solid var(--dark); border-radius: 14px; padding: 24px 16px; text-align: center; background: #ffffff; max-width: 360px; margin: 14px auto; }
+ .qr-poster img { width: 210px; height: 210px; margin: 12px auto; display: block; border: 2px solid var(--gold); padding: 8px; border-radius: 10px; }
+ .lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+ .lightbox img { max-width: 92vw; max-height: 78vh; border-radius: 10px; object-fit: contain; }
+ .lightbox p { color: white; margin-top: 12px; font-size: 15px; font-weight: 600; }
+ .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--dark); color: var(--gold); border: 1px solid var(--gold); padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 400; opacity: 0; pointer-events: none; transition: opacity 0.25s; max-width: 92vw; text-align: center; }
+ .toast.show { opacity: 1; }
+ #dlg { z-index: 300; }
+ #dlg .card { max-width: 340px; width: 100%; margin: 0; }
+ #dlgMsg { margin: 0; font-weight: 600; }
+ @media print { body * { visibility: hidden; } #qrPosterArea, #qrPosterArea * { visibility: visible; } #qrPosterArea { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; } }
+</style>
+</head>
+<body>
+<header>
+ <div class="lang-switch">
+   <button type="button" id="btnFr" class="lang-btn active" onclick="setLang('fr')">FR</button>
+   <button type="button" id="btnEn" class="lang-btn" onclick="setLang('en')">EN</button>
+ </div>
+ <img id="logo" alt="Salon Logo">
+ <h1 id="salonName">AGS Salon</h1>
+ <p id="salonAddress">Rainier Valley, Seattle, WA</p>
+ <p id="salonPhoneWrap"></p>
+ <div id="syncStatus" class="sync-badge hidden"></div>
+</header>
+<nav class="main-nav">
+ <button id="tabHome" class="tab active" onclick="showPage('home')" data-i18n="tab_home">Accueil</button>
+ <button id="tabClient" class="tab" onclick="showPage('client')" data-i18n="tab_client">Réserver</button>
+ <button id="tabAdmin" class="tab" onclick="showPage('admin')" data-i18n="tab_admin">Admin</button>
+</nav>
+<main>
+ <section id="home">
+   <div class="card hero-card">
+     <div class="hero-tag" data-i18n="hero_badge">Seattle · Barbershop & Grooming</div>
+     <h2 id="heroTitle" data-i18n="hero_title">L'excellence du dégradé & du soin</h2>
+     <p id="heroDesc">Coupes sur-mesure, dégradés américains précis, taille de barbe au rasoir et serviette chaude à Seattle. Réservez votre fauteuil en 30 secondes.</p>
+     <button class="hero-btn" onclick="showPage('client')" data-i18n="hero_cta">Réserver mon créneau</button>
+   </div>
+   <div class="card">
+     <h3 data-i18n="showcase_services">Nos prestations & tarifs</h3>
+     <div id="showcaseServiceList" class="service-showcase"></div>
+     <button class="primary" onclick="showPage('client')" data-i18n="btn_book_slot">Choisir une prestation</button>
+   </div>
+   <div id="showcaseGalleryCard" class="card">
+     <h3 data-i18n="showcase_gallery">Nos réalisations</h3>
+     <div id="showcaseGallery" class="gallery-grid"></div>
+   </div>
+   <div class="card">
+     <h3 data-i18n="showcase_hours">Horaires & adresse</h3>
+     <p id="showcaseHoursText" class="muted"></p>
+     <p id="showcaseAddressText" style="font-weight:700;margin:8px 0"></p>
+     <a id="mapsLink" class="btn-maps" href="#" target="_blank" rel="noopener">📍 <span data-i18n="btn_maps">Ouvrir dans Google Maps</span></a>
+   </div>
+   <div class="card">
+     <h3 data-i18n="showcase_reviews">Ce que disent nos clients</h3>
+     <div class="reviews-grid">
+       <div class="review-card"><div class="stars">★★★★★</div><p style="margin:4px 0" data-i18n="rev_1">« Dégradé ultra propre et contours impeccables. Zéro attente grâce à la réservation en ligne ! »</p><span class="muted">— Marcus T., Seattle</span></div>
+       <div class="review-card"><div class="stars">★★★★★</div><p style="margin:4px 0" data-i18n="rev_2">« Le meilleur salon de Rainier Valley. Accueil chaleureux, musique top et travail de précision. »</p><span class="muted">— Ibrahim K., Seattle</span></div>
+     </div>
+   </div>
+ </section>
+ <section id="client" class="hidden">
+   <div class="card">
+     <h2 data-i18n="book_title">Réserver un créneau</h2>
+     <div class="grid-2">
+       <div><label for="service" data-i18n="lbl_service">Prestation</label><select id="service"></select></div>
+       <div><label for="barber" data-i18n="lbl_barber">Coiffeur</label><select id="barber"></select></div>
+     </div>
+     <label for="date" data-i18n="lbl_date">Date du rendez-vous</label>
+     <input id="date" type="date">
+     <label data-i18n="lbl_time">Heure disponible</label>
+     <div id="timeSlots" class="slots-grid"></div>
+     <input type="hidden" id="selectedTime">
+     <div class="grid-2">
+       <div><label for="customer" data-i18n="lbl_name">Votre nom complet</label><input id="customer" autocomplete="name"></div>
+       <div><label for="customerPhone" data-i18n="lbl_phone">Téléphone</label><input id="customerPhone" type="tel" autocomplete="tel"></div>
+     </div>
+     <button class="primary" onclick="book()" data-i18n="btn_confirm">Confirmer ma réservation</button>
+     <div id="bookingResult"></div>
+   </div>
+ </section>
+ <section id="admin" class="hidden">
+   <div class="card">
+     <h2 data-i18n="admin_title">Tableau de bord</h2>
+     <p class="muted" data-i18n="admin_sub">Gérez les paramètres de votre salon et vos réservations.</p>
+     <div class="admin-nav">
+       <button class="secondary active" data-sub="appointments" onclick="showAdmin('appointments')"><span data-i18n="nav_appt">Rendez-vous</span> <span id="pendingCount"></span></button>
+       <button class="secondary" data-sub="identity" onclick="showAdmin('identity')" data-i18n="nav_salon">Salon</button>
+       <button class="secondary" data-sub="hours" onclick="showAdmin('hours')" data-i18n="nav_hours">Horaires</button>
+       <button class="secondary" data-sub="services" onclick="showAdmin('services')" data-i18n="nav_services">Prestations</button>
+       <button class="secondary" data-sub="staff" onclick="showAdmin('staff')" data-i18n="nav_staff">Coiffeurs</button>
+       <button class="secondary" data-sub="galleryAdmin" onclick="showAdmin('galleryAdmin')" data-i18n="nav_gallery">Galerie</button>
+       <button class="secondary" data-sub="qrAdmin" onclick="showAdmin('qrAdmin')" data-i18n="nav_qr">QR Code</button>
+       <button class="secondary" data-sub="cloud" onclick="showAdmin('cloud')" data-i18n="nav_cloud">Synchronisation</button>
+     </div>
+   </div>
+   <div id="appointments" class="card">
+     <h3 data-i18n="h_appt">Réservations</h3>
+     <div class="grid-3">
+       <div><label for="filterDate" data-i18n="flt_date">Date</label><input id="filterDate" type="date" onchange="renderAppointments()"></div>
+       <div><label for="filterBarber" data-i18n="flt_barber">Coiffeur</label><select id="filterBarber" onchange="renderAppointments()"></select></div>
+       <div><label for="filterStatus" data-i18n="flt_status">Statut</label><select id="filterStatus" onchange="renderAppointments()"><option value="all" data-i18n="opt_all">Tous</option><option value="pending" data-i18n="status_pending">En attente</option><option value="confirmed" data-i18n="status_confirmed">Confirmé</option><option value="canceled" data-i18n="status_canceled">Annulé</option></select></div>
+     </div>
+     <button class="sm secondary" onclick="resetFilters()" data-i18n="btn_reset_flt">Afficher tout</button>
+     <div id="apptStats" class="stats-bar"></div>
+     <div id="appointmentList"></div>
+   </div>
+   <div id="identity" class="card hidden">
+     <h3 data-i18n="h_salon">Identité du salon</h3>
+     <label for="editName" data-i18n="lbl_salon_name">Nom du salon</label><input id="editName">
+     <label for="editBio" data-i18n="lbl_bio">Description vitrine</label><textarea id="editBio" rows="2"></textarea>
+     <label for="editLogo" data-i18n="lbl_logo">Logo (image)</label><input id="editLogo" type="file" accept="image/*">
+     <label for="editAddress" data-i18n="lbl_address">Adresse complète</label><input id="editAddress">
+     <label for="editPhone" data-i18n="lbl_salon_phone">Téléphone du salon</label><input id="editPhone" type="tel">
+     <label for="editWhatsapp" data-i18n="lbl_whatsapp">Numéro WhatsApp (indicatif pays sans +)</label><input id="editWhatsapp" type="tel" placeholder="12065550100">
+     <label for="editPin" data-i18n="lbl_pin">Code PIN Admin</label><input id="editPin" type="password" maxlength="6" placeholder="1234">
+     <button style="margin-top:16px" onclick="saveSalon()" data-i18n="btn_save">Enregistrer</button>
+   </div>
+   <div id="hours" class="card hidden">
+     <h3 data-i18n="h_hours">Jours et horaires d'ouverture</h3>
+     <div id="days" class="days-grid"></div>
+     <div class="grid-2">
+       <div><label for="open" data-i18n="lbl_open">Ouverture</label><input id="open" type="time"></div>
+       <div><label for="close" data-i18n="lbl_close">Fermeture</label><input id="close" type="time"></div>
+     </div>
+     <button style="margin-top:16px" onclick="saveHours()" data-i18n="btn_save">Enregistrer</button>
+   </div>
+   <div id="services" class="card hidden">
+     <h3 data-i18n="h_services">Prestations et tarifs</h3>
+     <div id="serviceList"></div>
+     <button class="sm secondary" onclick="resetDefaultServices()" data-i18n="btn_reset_svc">Charger les tarifs recommandés ($35 / $50)</button>
+     <h4 data-i18n="h_add_service">Ajouter une prestation</h4>
+     <div class="grid-2">
+       <div><label for="newService" data-i18n="lbl_svc_name">Nom</label><input id="newService"></div>
+       <div><label for="newPrice" data-i18n="lbl_price">Prix ($)</label><input id="newPrice" type="number" min="0" step="0.01"></div>
+     </div>
+     <label for="newDuration" data-i18n="lbl_duration">Durée (minutes)</label><input id="newDuration" type="number" min="5" step="5" value="30">
+     <button style="margin-top:14px" onclick="addService()" data-i18n="btn_add">Ajouter</button>
+   </div>
+   <div id="staff" class="card hidden">
+     <h3 data-i18n="h_staff">Gestion des coiffeurs</h3>
+     <div id="staffList"></div>
+     <h4 data-i18n="h_add_barber">Ajouter un coiffeur</h4>
+     <label for="newBarber" data-i18n="lbl_barber_name">Nom du coiffeur</label><input id="newBarber">
+     <button style="margin-top:14px" onclick="addBarber()" data-i18n="btn_add">Ajouter</button>
+   </div>
+   <div id="galleryAdmin" class="card hidden">
+     <h3 data-i18n="h_gallery">Galerie de photos</h3>
+     <p class="muted" data-i18n="gallery_help">Ajoutez des photos de vos coupes pour les afficher sur la page d'accueil.</p>
+     <div class="grid-2">
+       <div><label for="photoFile" data-i18n="lbl_photo_file">Choisir une photo</label><input id="photoFile" type="file" accept="image/*"></div>
+       <div><label for="photoTitle" data-i18n="lbl_photo_title">Légende</label><input id="photoTitle"></div>
+     </div>
+     <button style="margin-top:14px" onclick="addPhoto()" data-i18n="btn_add_photo">Ajouter à la galerie</button>
+     <div id="adminGalleryList" class="gallery-grid" style="margin-top:18px"></div>
+   </div>
+   <div id="qrAdmin" class="card hidden">
+     <h3 data-i18n="h_qr">QR Code à afficher dans le salon</h3>
+     <p class="muted" data-i18n="qr_help">Imprimez cette affiche pour que vos clients réservent en scannant le code.</p>
+     <div id="qrPosterArea" class="qr-poster">
+       <h2 id="qrSalonName" style="margin:0 0 4px">AGS Salon</h2>
+       <p class="muted" id="qrSalonAddr" style="margin:0 0 8px">Rainier Valley, Seattle, WA</p>
+       <img id="qrImage" alt="QR Code">
+       <p style="font-weight:700;font-size:15px;margin:8px 0 2px" data-i18n="qr_scan_text">Scannez pour réserver votre coupe</p>
+       <p class="muted" style="font-size:12px" data-i18n="qr_scan_sub">Scan with your phone camera to book online</p>
+     </div>
+     <div style="text-align:center"><button onclick="window.print()" data-i18n="btn_print_qr">Imprimer l'affiche QR Code</button></div>
+   </div>
+   <div id="cloud" class="card hidden">
+     <h3 data-i18n="h_cloud">Synchronisation en ligne (Firebase)</h3>
+     <div class="info-box" data-i18n="cloud_help">Collez l'URL de votre base Firebase Realtime Database ci-dessous pour synchroniser les réservations.</div>
+     <label for="firebaseUrl" data-i18n="lbl_fb_url">URL Firebase Realtime Database</label>
+     <input id="firebaseUrl" type="url" placeholder="https://xxxx-default-rtdb.firebaseio.com">
+     <button style="margin-top:14px" onclick="saveFirebase()" data-i18n="btn_connect">Connecter et synchroniser</button>
+     <button class="secondary" style="margin-top:14px;margin-left:6px" onclick="disconnectFirebase()" data-i18n="btn_disconnect">Mode local uniquement</button>
+     <div id="shareLinkWrap" class="share-box hidden">
+       <label for="shareLink" data-i18n="lbl_share_link">Lien client prêt à partager</label>
+       <input id="shareLink" readonly onclick="this.select()">
+       <button class="sm" onclick="copyShareLink()" data-i18n="btn_copy_link">Copier le lien client</button>
+     </div>
+   </div>
+ </section>
+</main>
+<div id="lightbox" class="lightbox hidden" onclick="this.classList.add('hidden')"><img id="lightboxImg" alt="Coupe"><p id="lightboxCaption"></p></div>
+<div id="dlg" class="lightbox hidden">
+ <div class="card">
+   <p id="dlgMsg"></p>
+   <input id="dlgInput" type="password" class="hidden" inputmode="numeric" autocomplete="off">
+   <div style="display:flex;gap:8px;margin-top:14px">
+     <button type="button" id="dlgNo" class="secondary" style="flex:1">Annuler</button>
+     <button type="button" id="dlgYes" style="flex:1">OK</button>
+   </div>
+ </div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+const DEFAULT_FIREBASE_URL = "";
+const $ = id => document.getElementById(id) || document.createElement("div");
+
+/* Dialogues intégrés à la page (alert/confirm/prompt sont bloqués sur certains hébergements) */
+window.alert = function (msg) { toast(String(msg)); };
+function dialog(msg, withInput, cb) {
+ $("dlgMsg").textContent = msg;
+ const inp = $("dlgInput");
+ inp.value = "";
+ inp.classList.toggle("hidden", !withInput);
+ $("dlg").classList.remove("hidden");
+ if (withInput) setTimeout(() => inp.focus(), 50);
+ const close = result => { $("dlg").classList.add("hidden"); cb(result); };
+ $("dlgYes").onclick = () => close(withInput ? inp.value : true);
+ $("dlgNo").onclick = () => close(null);
+}
+function ask(msg, onYes) { dialog(msg, false, r => { if (r) onYes(); }); }
+
+const i18n = {
+ fr: {
+   tab_home: "Accueil", tab_client: "Réserver", tab_admin: "Admin",
+   hero_badge: "Seattle · Barbershop & Grooming",
+   hero_title: "L'excellence du dégradé & du soin",
+   hero_cta: "Réserver mon créneau",
+   showcase_services: "Nos prestations & tarifs",
+   btn_book_slot: "Choisir une prestation",
+   showcase_gallery: "Nos réalisations",
+   showcase_hours: "Horaires & adresse",
+   btn_maps: "Ouvrir dans Google Maps",
+   showcase_reviews: "Ce que disent nos clients",
+   rev_1: "« Dégradé ultra propre et contours impeccables. Zéro attente grâce à la réservation en ligne ! »",
+   rev_2: "« Le meilleur salon de Rainier Valley. Accueil chaleureux, musique top et travail de précision. »",
+   book_title: "Réserver un créneau",
+   lbl_service: "Prestation", lbl_barber: "Coiffeur",
+   lbl_date: "Date du rendez-vous", lbl_time: "Heure disponible",
+   lbl_name: "Votre nom complet", lbl_phone: "Téléphone",
+   ph_name: "Ex. Jean Dupont", ph_phone: "Ex. (206) 555-0199",
+   btn_confirm: "Confirmer ma réservation",
+   admin_title: "Tableau de bord",
+   admin_sub: "Gérez les paramètres de votre salon et vos réservations.",
+   nav_appt: "Rendez-vous", nav_salon: "Salon", nav_hours: "Horaires",
+   nav_services: "Prestations", nav_staff: "Coiffeurs", nav_gallery: "Galerie",
+   nav_qr: "QR Code", nav_cloud: "Synchronisation",
+   h_appt: "Réservations", flt_date: "Date", flt_barber: "Coiffeur",
+   flt_status: "Statut", opt_all: "Tous", btn_reset_flt: "Afficher tout",
+   h_salon: "Identité du salon", lbl_salon_name: "Nom du salon",
+   lbl_bio: "Description vitrine", lbl_logo: "Logo (image)",
+   lbl_address: "Adresse complète", lbl_salon_phone: "Téléphone du salon",
+   lbl_whatsapp: "Numéro WhatsApp (indicatif pays sans +, ex. 12065550100)",
+   lbl_pin: "Code PIN Admin", btn_save: "Enregistrer",
+   h_hours: "Jours et horaires d'ouverture", lbl_open: "Ouverture", lbl_close: "Fermeture",
+   h_services: "Prestations et tarifs",
+   btn_reset_svc: "Charger les tarifs recommandés ($35 / $50)",
+   h_add_service: "Ajouter une prestation", lbl_svc_name: "Nom",
+   lbl_price: "Prix ($)", lbl_duration: "Durée (minutes)", btn_add: "Ajouter",
+   h_staff: "Gestion des coiffeurs", h_add_barber: "Ajouter un coiffeur",
+   lbl_barber_name: "Nom du coiffeur", h_gallery: "Galerie de photos",
+   gallery_help: "Ajoutez des photos de vos coupes pour les afficher sur la page d'accueil.",
+   lbl_photo_file: "Choisir une photo", lbl_photo_title: "Légende (ex. Mid Fade + Beard)",
+   btn_add_photo: "Ajouter à la galerie", h_qr: "QR Code à afficher dans le salon",
+   qr_help: "Imprimez cette affiche et placez-la près du miroir ou de l'accueil.",
+   qr_scan_text: "Scannez pour réserver votre coupe",
+   qr_scan_sub: "Scan with your phone camera to book online",
+   btn_print_qr: "Imprimer l'affiche QR Code",
+   h_cloud: "Synchronisation en ligne (Firebase)",
+   cloud_help: "Collez l'URL de votre base Firebase Realtime Database ci-dessous.",
+   lbl_fb_url: "URL Firebase Realtime Database",
+   btn_connect: "Connecter et synchroniser", btn_disconnect: "Désactiver le cloud",
+   lbl_share_link: "Lien client prêt à partager", btn_copy_link: "Copier le lien client",
+   days: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
+   closed_day: "Le salon est fermé ce jour-là.",
+   no_slots: "Aucun créneau disponible pour cette date.",
+   no_barber: "Aucun coiffeur disponible",
+   select_prompt: "Sélectionnez une prestation, un coiffeur et une date.",
+   booking_ok: "Réservation confirmée !",
+   whatsapp_btn: "Envoyer la confirmation sur WhatsApp",
+   calendar_btn: "Ajouter à mon agenda (Rappel 1h avant)",
+   status_pending: "En attente", status_confirmed: "Confirmé", status_canceled: "Annulé",
+   btn_confirm_appt: "Confirmer", btn_cancel_appt: "Annuler",
+   btn_delete: "Supprimer", btn_activate: "Activer", btn_deactivate: "Désactiver",
+   available: "Disponible", unavailable: "Indisponible",
+   no_bookings: "Aucun rendez-vous trouvé.",
+   sync_online: "En ligne · Synchronisé", sync_local: "Mode local",
+   open_days_label: "Jours d'ouverture :"
+ },
+ en: {
+   tab_home: "Home", tab_client: "Book Now", tab_admin: "Admin",
+   hero_badge: "Seattle · Barbershop & Grooming",
+   hero_title: "Precision Fades & Executive Grooming",
+   hero_cta: "Book Your Chair Now",
+   showcase_services: "Services & Pricing",
+   btn_book_slot: "Choose a Service",
+   showcase_gallery: "Our Recent Cuts",
+   showcase_hours: "Hours & Location",
+   btn_maps: "Open in Google Maps",
+   showcase_reviews: "Client Reviews",
+   rev_1: "“Cleanest skin fade in Seattle and razor-sharp line-up. Zero wait with online booking!”",
+   rev_2: "“Best barbershop in Rainier Valley. Great vibe, friendly barbers, and consistent precision.”",
+   book_title: "Book a Time Slot",
+   lbl_service: "Service", lbl_barber: "Barber / Stylist",
+   lbl_date: "Date", lbl_time: "Available Time",
+   lbl_name: "Your Full Name", lbl_phone: "Phone Number",
+   ph_name: "e.g. John Doe", ph_phone: "e.g. (206) 555-0199",
+   btn_confirm: "Confirm Booking",
+   admin_title: "Dashboard",
+   admin_sub: "Manage your salon settings and client bookings.",
+   nav_appt: "Bookings", nav_salon: "Salon Info", nav_hours: "Hours",
+   nav_services: "Services", nav_staff: "Staff", nav_gallery: "Gallery",
+   nav_qr: "QR Code", nav_cloud: "Cloud Sync",
+   h_appt: "Appointments", flt_date: "Date", flt_barber: "Barber",
+   flt_status: "Status", opt_all: "All", btn_reset_flt: "Show All",
+   h_salon: "Salon Identity", lbl_salon_name: "Salon Name",
+   lbl_bio: "Welcome Bio", lbl_logo: "Logo (image)",
+   lbl_address: "Full Address", lbl_salon_phone: "Salon Phone",
+   lbl_whatsapp: "WhatsApp Number (country code without +, e.g. 12065550100)",
+   lbl_pin: "Admin PIN Code", btn_save: "Save Changes",
+   h_hours: "Opening Days & Hours", lbl_open: "Opening Time", lbl_close: "Closing Time",
+   h_services: "Services & Pricing",
+   btn_reset_svc: "Load Recommended Pricing ($35 / $50)",
+   h_add_service: "Add a Service", lbl_svc_name: "Service Name",
+   lbl_price: "Price ($)", lbl_duration: "Duration (minutes)", btn_add: "Add",
+   h_staff: "Manage Barbers / Staff", h_add_barber: "Add Staff Member",
+   lbl_barber_name: "Name", h_gallery: "Haircut Photo Gallery",
+   gallery_help: "Upload photos of your haircuts to showcase them on your home page.",
+   lbl_photo_file: "Choose a photo", lbl_photo_title: "Caption (e.g. Mid Fade + Beard)",
+   btn_add_photo: "Add to Gallery", h_qr: "Printable Salon QR Code",
+   qr_help: "Print this poster and place it at your front desk or mirror.",
+   qr_scan_text: "Scan to Book Your Haircut",
+   qr_scan_sub: "Point your phone camera at the QR code",
+   btn_print_qr: "Print QR Poster",
+   h_cloud: "Online Sync (Firebase)",
+   cloud_help: "Paste your Firebase Realtime Database URL below to sync bookings.",
+   lbl_fb_url: "Firebase Realtime Database URL",
+   btn_connect: "Connect & Sync", btn_disconnect: "Local Mode Only",
+   lbl_share_link: "Client Booking Link to Share", btn_copy_link: "Copy Client Link",
+   days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+   closed_day: "The salon is closed on this day.",
+   no_slots: "No available slots for this date.",
+   no_barber: "No barber available",
+   select_prompt: "Please select a service, barber, and date.",
+   booking_ok: "Booking Confirmed!",
+   whatsapp_btn: "Send Confirmation via WhatsApp",
+   calendar_btn: "Add to Calendar (1h Reminder)",
+   status_pending: "Pending", status_confirmed: "Confirmed", status_canceled: "Canceled",
+   btn_confirm_appt: "Confirm", btn_cancel_appt: "Cancel",
+   btn_delete: "Delete", btn_activate: "Activate", btn_deactivate: "Deactivate",
+   available: "Available", unavailable: "Unavailable",
+   no_bookings: "No appointments found.",
+   sync_online: "Online · Live Sync", sync_local: "Local Mode",
+   open_days_label: "Open days:"
+ }
+};
+
+let lang = "fr";
+try { lang = localStorage.getItem("agsLang") || "fr"; } catch (e) {}
+function t(key) { return i18n[lang][key] || key; }
+
+function makeSvgCard(icon, title, sub) {
+ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">' +
+   '<rect width="400" height="400" fill="#141418"/>' +
+   '<circle cx="200" cy="175" r="68" fill="#1f1f24" stroke="#d4af37" stroke-width="3"/>' +
+   '<text x="200" y="187" font-family="Arial" font-size="38" fill="#d4af37" text-anchor="middle">' + icon + '</text>' +
+   '<text x="200" y="295" font-family="Arial" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="middle">' + title + '</text>' +
+   '<text x="200" y="320" font-family="Arial" font-size="13" fill="#d4af37" text-anchor="middle">' + sub + '</text>' +
+   '</svg>';
+ return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+const defaultGallery = [
+ { id: 1, title: "Skin Fade & Razor Line-Up", src: makeSvgCard("✂", "SKIN FADE", "AGS Salon Seattle") },
+ { id: 2, title: "VIP Beard Sculpting", src: makeSvgCard("🪒", "BEARD & HOT TOWEL", "Executive Grooming") },
+ { id: 3, title: "Taper Fade & Texture", src: makeSvgCard("💈", "TAPER FADE", "Precision Styling") }
+];
+
+const recommendedServices = [
+ { id: 1, name: "Signature Haircut / Dégradé & Coupe", price: 35, duration: 30 },
+ { id: 2, name: "VIP Cut + Beard / Coupe + Barbe", price: 50, duration: 60 },
+ { id: 3, name: "Beard Sculpting / Taille de Barbe", price: 20, duration: 30 },
+ { id: 4, name: "Kids Cut / Coupe Enfant (-12 ans)", price: 25, duration: 30 },
+ { id: 5, name: "Line Up & Taper / Contours", price: 20, duration: 30 }
+];
+
+const defaults = {
+ salon: {
+   name: "AGS Salon",
+   bio: "Coupes sur-mesure, dégradés américains précis, taille de barbe au rasoir et serviette chaude à Seattle. Réservez votre fauteuil en 30 secondes.",
+   address: "Rainier Valley, Seattle, WA",
+   phone: "", whatsapp: "", logo: "", pin: "1234"
+ },
+ days: [false, true, true, true, true, true, true],
+ open: "09:00", close: "20:00",
+ services: recommendedServices,
+ barbers: [
+   { id: 1, name: "Barber 1", active: true },
+   { id: 2, name: "Barber 2", active: true },
+   { id: 3, name: "Barber 3", active: true }
+ ],
+ gallery: defaultGallery,
+ bookings: []
+};
+
+let data, adminUnlocked = false;
+const urlParams = new URLSearchParams(window.location.search);
+const paramFb = urlParams.get("fb");
+if (paramFb && paramFb.indexOf("https://") === 0) {
+ try { localStorage.setItem("agsFirebaseUrl", paramFb.replace(/\/+$/, "")); } catch (e) {}
+}
+let fbUrl = "";
+try { fbUrl = (localStorage.getItem("agsFirebaseUrl") || DEFAULT_FIREBASE_URL || "").replace(/\/+$/, ""); } catch (e) { fbUrl = DEFAULT_FIREBASE_URL; }
+
+try {
+ const saved = JSON.parse(localStorage.getItem("agsSalonData"));
+ if (saved) {
+   data = Object.assign({}, defaults, saved);
+   data.salon = Object.assign({}, defaults.salon, saved.salon || {});
+   data.gallery = Array.isArray(saved.gallery) ? saved.gallery : defaultGallery;
+ } else { data = defaults; }
+} catch (e) { data = defaults; }
+
+function setLang(newLang) {
+ lang = newLang;
+ try { localStorage.setItem("agsLang", lang); } catch (e) {}
+ $("btnFr").classList.toggle("active", lang === "fr");
+ $("btnEn").classList.toggle("active", lang === "en");
+ document.querySelectorAll("[data-i18n]").forEach(el => {
+   el.textContent = t(el.dataset.i18n);
+ });
+ $("customer").placeholder = t("ph_name");
+ $("customerPhone").placeholder = t("ph_phone");
+ $("dlgNo").textContent = lang === "fr" ? "Annuler" : "Cancel";
+ renderAll();
+}
+
+function toast(msg) {
+ const el = $("toast");
+ el.textContent = msg;
+ el.classList.add("show");
+ clearTimeout(el._t);
+ el._t = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+async function save(pushCloud) {
+ if (pushCloud === undefined) pushCloud = true;
+ try { localStorage.setItem("agsSalonData", JSON.stringify(data)); }
+ catch (e) { toast("Stockage insuffisant. Supprimez d'anciennes photos."); }
+ if (pushCloud && fbUrl) {
+   try {
+     await fetch(fbUrl + "/agsSalon.json", {
+       method: "PUT",
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify(data)
+     });
+   } catch (e) {}
+ }
+}
+
+async function pullFromCloud() {
+ if (!fbUrl) return;
+ try {
+   const res = await fetch(fbUrl + "/agsSalon.json");
+   const remote = await res.json();
+   if (remote && remote.salon) {
+     data = Object.assign({}, defaults, remote);
+     data.salon = Object.assign({}, defaults.salon, remote.salon || {});
+     data.services = remote.services || defaults.services;
+     data.barbers = remote.barbers || defaults.barbers;
+     data.gallery = Array.isArray(remote.gallery) ? remote.gallery : defaultGallery;
+     data.bookings = remote.bookings || [];
+     try { localStorage.setItem("agsSalonData", JSON.stringify(data)); } catch (e) {}
+     renderAll();
+   } else { await save(true); }
+ } catch (e) {}
+}
+
+function saveFirebase() {
+ const url = $("firebaseUrl").value.trim().replace(/\/+$/, "");
+ if (url.indexOf("https://") !== 0) return alert("URL invalide (doit commencer par https://)");
+ fbUrl = url;
+ try { localStorage.setItem("agsFirebaseUrl", fbUrl); } catch (e) {}
+ pullFromCloud().then(() => { renderHeader(); toast("Firebase connecté !"); });
+}
+
+function disconnectFirebase() {
+ fbUrl = "";
+ try { localStorage.removeItem("agsFirebaseUrl"); } catch (e) {}
+ $("firebaseUrl").value = "";
+ renderHeader();
+ toast(t("sync_local"));
+}
+
+function getClientShareUrl() {
+ const base = window.location.origin + window.location.pathname.replace(/[^\/]*$/, "") + "Coiffure.html";
+ return fbUrl ? base + "?fb=" + encodeURIComponent(fbUrl) : base;
+}
+
+function copyShareLink() {
+ const input = $("shareLink");
+ input.select();
+ if (navigator.clipboard) navigator.clipboard.writeText(input.value).catch(() => {});
+ toast(lang === "fr" ? "Lien client copié !" : "Client link copied!");
+}
+
+function esc(s) {
+ return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function minutes(tStr) {
+ const parts = tStr.split(":").map(Number);
+ return parts[0] * 60 + parts[1];
+}
+
+function showPage(page) {
+ if (page === "admin" && !adminUnlocked) {
+   dialog(lang === "fr" ? "Code PIN Admin (défaut : 1234)" : "Admin PIN (default: 1234)", true, code => {
+     if (code === null) return;
+     if (code !== (data.salon.pin || "1234")) return alert(lang === "fr" ? "Code PIN incorrect." : "Wrong PIN.");
+     adminUnlocked = true;
+     showPage("admin");
+   });
+   return;
+ }
+ ["home", "client", "admin"].forEach(p => $(p).classList.toggle("hidden", p !== page));
+ $("tabHome").classList.toggle("active", page === "home");
+ $("tabClient").classList.toggle("active", page === "client");
+ $("tabAdmin").classList.toggle("active", page === "admin");
+ window.scrollTo({ top: 0, behavior: "smooth" });
+ if (fbUrl) pullFromCloud();
+}
+
+function showAdmin(name) {
+ ["appointments", "identity", "hours", "services", "staff", "galleryAdmin", "qrAdmin", "cloud"].forEach(x => {
+   $(x).classList.toggle("hidden", x !== name);
+ });
+ document.querySelectorAll("[data-sub]").forEach(btn => btn.classList.toggle("active", btn.dataset.sub === name));
+}
+
+function renderHeader() {
+ $("salonName").textContent = data.salon.name;
+ $("salonAddress").textContent = data.salon.address;
+ $("heroDesc").textContent = data.salon.bio || defaults.salon.bio;
+ $("salonPhoneWrap").innerHTML = data.salon.phone ? '<a href="tel:' + esc(data.salon.phone) + '">' + esc(data.salon.phone) + '</a>' : "";
+ $("logo").style.display = data.salon.logo ? "block" : "none";
+ if (data.salon.logo) $("logo").src = data.salon.logo;
+
+ const badge = $("syncStatus");
+ badge.classList.remove("hidden");
+ badge.textContent = fbUrl ? "● " + t("sync_online") : t("sync_local");
+
+ $("editName").value = data.salon.name;
+ $("editBio").value = data.salon.bio || "";
+ $("editAddress").value = data.salon.address;
+ $("editPhone").value = data.salon.phone;
+ $("editWhatsapp").value = data.salon.whatsapp || "";
+ $("editPin").value = data.salon.pin || "1234";
+ $("firebaseUrl").value = fbUrl;
+
+ const shareUrl = getClientShareUrl();
+ if (fbUrl) { $("shareLink").value = shareUrl; $("shareLinkWrap").classList.remove("hidden"); }
+ else { $("shareLinkWrap").classList.add("hidden"); }
+
+ $("qrSalonName").textContent = data.salon.name;
+ $("qrSalonAddr").textContent = data.salon.address;
+ $("qrImage").src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(shareUrl);
+}
+
+function renderShowcase() {
+ $("showcaseServiceList").innerHTML = data.services.map(s =>
+   '<div class="svc-box"><div><strong>' + esc(s.name) + '</strong><span>' + s.duration + ' min</span></div>' +
+   '<div class="svc-price">$' + Number(s.price).toFixed(2) + '</div></div>'
+ ).join("");
+ const openDays = t("days").filter((_, i) => data.days[i]).join(", ");
+ $("showcaseHoursText").textContent = t("open_days_label") + " " + openDays + " (" + data.open + " – " + data.close + ")";
+ $("showcaseAddressText").textContent = data.salon.address;
+ $("mapsLink").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(data.salon.address);
+}
+
+function openLightbox(src, title) {
+ $("lightboxImg").src = src;
+ $("lightboxCaption").textContent = title || "";
+ $("lightbox").classList.remove("hidden");
+}
+
+function renderGallery() {
+ const photos = data.gallery || [];
+ $("showcaseGalleryCard").classList.toggle("hidden", photos.length === 0);
+ const publicBox = $("showcaseGallery"), adminBox = $("adminGalleryList");
+ publicBox.innerHTML = ""; adminBox.innerHTML = "";
+
+ photos.forEach(p => {
+   const item = document.createElement("div");
+   item.className = "gallery-item";
+   const img = document.createElement("img");
+   img.src = p.src; img.alt = p.title || "Haircut";
+   img.onclick = () => openLightbox(p.src, p.title);
+   item.appendChild(img);
+   if (p.title) {
+     const cap = document.createElement("div");
+     cap.className = "gallery-caption"; cap.textContent = p.title;
+     item.appendChild(cap);
+   }
+   publicBox.appendChild(item);
+
+   const aItem = item.cloneNode(true);
+   const del = document.createElement("button");
+   del.type = "button"; del.className = "gallery-del"; del.textContent = "✕";
+   del.onclick = () => deletePhoto(p.id);
+   aItem.appendChild(del);
+   adminBox.appendChild(aItem);
+ });
+}
+
+function addPhoto() {
+ const file = $("photoFile").files[0], title = $("photoTitle").value.trim();
+ if (!file || file.type.indexOf("image/") !== 0) return alert("Choisissez une image valide.");
+ const reader = new FileReader();
+ reader.onload = () => {
+   const img = new Image();
+   img.onload = () => {
+     const canvas = document.createElement("canvas");
+     const scale = Math.min(1, 500 / Math.max(img.width, img.height));
+     canvas.width = img.width * scale; canvas.height = img.height * scale;
+     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+     if (!Array.isArray(data.gallery)) data.gallery = [];
+     data.gallery.unshift({ id: Date.now(), title: title, src: canvas.toDataURL("image/jpeg", 0.78) });
+     save(); $("photoFile").value = ""; $("photoTitle").value = "";
+     renderGallery(); toast(lang === "fr" ? "Photo ajoutée !" : "Photo added!");
+   };
+   img.src = reader.result;
+ };
+ reader.readAsDataURL(file);
+}
+
+function deletePhoto(id) {
+ ask(lang === "fr" ? "Supprimer cette photo ?" : "Delete this photo?", () => {
+   data.gallery = (data.gallery || []).filter(p => p.id !== id);
+   save(); renderGallery();
+ });
+}
+
+$("editLogo").addEventListener("change", e => {
+ const file = e.target.files[0];
+ if (!file || file.type.indexOf("image/") !== 0) return;
+ const reader = new FileReader();
+ reader.onload = () => {
+   const img = new Image();
+   img.onload = () => {
+     const canvas = document.createElement("canvas");
+     const scale = Math.min(1, 300 / Math.max(img.width, img.height));
+     canvas.width = img.width * scale; canvas.height = img.height * scale;
+     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+     data.salon.logo = canvas.toDataURL("image/jpeg", 0.8);
+     save(); renderHeader(); toast("Logo mis à jour !");
+   };
+   img.src = reader.result;
+ };
+ reader.readAsDataURL(file);
+});
+
+function saveSalon() {
+ const name = $("editName").value.trim(), address = $("editAddress").value.trim();
+ if (!name || !address) return alert("Nom et adresse obligatoires.");
+ data.salon = Object.assign({}, data.salon, {
+   name: name, bio: $("editBio").value.trim(), address: address,
+   phone: $("editPhone").value.trim(), whatsapp: $("editWhatsapp").value.replace(/\D/g, ""),
+   pin: $("editPin").value.trim() || "1234"
+ });
+ save(); renderAll(); toast("Enregistré !");
+}
+
+function renderDays() {
+ $("days").innerHTML = t("days").map((name, i) =>
+   '<label class="day"><input type="checkbox" data-day="' + i + '"' + (data.days[i] ? " checked" : "") + '> ' + name + '</label>'
+ ).join("");
+ $("open").value = data.open; $("close").value = data.close;
+}
+
+function saveHours() {
+ const open = $("open").value, close = $("close").value;
+ if (!open || !close || minutes(close) <= minutes(open)) return alert("Vérifiez les horaires.");
+ const days = Array.from(document.querySelectorAll("[data-day]")).map(x => x.checked);
+ if (!days.some(Boolean)) return alert("Sélectionnez au moins un jour.");
+ data.days = days; data.open = open; data.close = close;
+ save(); renderAll(); toast("Horaires enregistrés !");
+}
+
+function renderClient() {
+ const prevService = $("service").value, prevBarber = $("barber").value;
+ $("service").innerHTML = data.services.map(s =>
+   '<option value="' + s.id + '">' + esc(s.name) + ' — $' + Number(s.price).toFixed(2) + ' (' + s.duration + ' min)</option>'
+ ).join("");
+ const activeBarbers = data.barbers.filter(b => b.active);
+ $("barber").innerHTML = activeBarbers.length
+   ? activeBarbers.map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join("")
+   : '<option value="">' + t("no_barber") + '</option>';
+ if (prevService && data.services.some(s => String(s.id) === prevService)) $("service").value = prevService;
+ if (prevBarber && activeBarbers.some(b => String(b.id) === prevBarber)) $("barber").value = prevBarber;
+ renderTimes();
+}
+
+function selectSlot(timeVal, btn) {
+ $("selectedTime").value = timeVal;
+ document.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("selected"));
+ btn.classList.add("selected");
+}
+
+function renderTimes() {
+ const date = $("date").value, service = data.services.find(s => s.id === Number($("service").value)), barber = Number($("barber").value);
+ const container = $("timeSlots");
+ container.innerHTML = ""; $("selectedTime").value = "";
+ if (!date || !service || !barber) { container.innerHTML = '<p class="muted" style="grid-column:1/-1">' + t("select_prompt") + '</p>'; return; }
+ if (!data.days[new Date(date + "T12:00:00").getDay()]) { container.innerHTML = '<p class="muted" style="grid-column:1/-1">' + t("closed_day") + '</p>'; return; }
+
+ const now = new Date(), todayStr = now.toLocaleDateString("en-CA"), currentMinutes = now.getHours() * 60 + now.getMinutes();
+ let count = 0;
+ for (let tm = minutes(data.open); tm + service.duration <= minutes(data.close); tm += 30) {
+   if (date === todayStr && tm <= currentMinutes + 15) continue;
+   const value = String(Math.floor(tm / 60)).padStart(2, "0") + ":" + String(tm % 60).padStart(2, "0");
+   const conflict = data.bookings.some(b =>
+     b.status !== "Canceled" && b.status !== "Annulé" && b.date === date && b.barber === barber &&
+     tm < minutes(b.time) + b.duration && tm + service.duration > minutes(b.time)
+   );
+   const btn = document.createElement("button");
+   btn.type = "button"; btn.className = "slot-btn"; btn.textContent = value; btn.disabled = conflict;
+   if (!conflict) btn.onclick = () => selectSlot(value, btn);
+   container.appendChild(btn); count++;
+ }
+ if (count === 0) container.innerHTML = '<p class="muted" style="grid-column:1/-1">' + t("no_slots") + '</p>';
+}
+
+$("date").addEventListener("change", renderTimes);
+$("service").addEventListener("change", renderTimes);
+$("barber").addEventListener("change", renderTimes);
+
+function buildIcsUrl(booking) {
+ const startDt = new Date(booking.date + "T" + booking.time + ":00");
+ const endDt = new Date(startDt.getTime() + booking.duration * 60000);
+ const fmt = d => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+ const ics = ["BEGIN:VCALENDAR","VERSION:2.0","BEGIN:VEVENT","UID:" + booking.id + "@agssalon","DTSTAMP:" + fmt(new Date()),"DTSTART:" + fmt(startDt),"DTEND:" + fmt(endDt),"SUMMARY:" + booking.serviceName + " - " + data.salon.name,"LOCATION:" + data.salon.address,"BEGIN:VALARM","TRIGGER:-PT60M","ACTION:DISPLAY","DESCRIPTION:Reminder","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+ return "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+}
+
+async function book() {
+ const name = $("customer").value.trim(), phone = $("customerPhone").value.trim();
+ const service = data.services.find(s => s.id === Number($("service").value));
+ const barber = data.barbers.find(b => b.id === Number($("barber").value));
+ const date = $("date").value, time = $("selectedTime").value;
+ if (!service || !barber || !date || !time || !name || !phone) return alert("Remplissez tous les champs et choisissez une heure.");
+ if (fbUrl) await pullFromCloud();
+
+ const start = minutes(time);
+ const conflict = data.bookings.some(b =>
+   b.status !== "Canceled" && b.status !== "Annulé" && b.date === date && b.barber === barber.id &&
+   start < minutes(b.time) + b.duration && start + service.duration > minutes(b.time)
+ );
+ if (conflict) { alert("Ce créneau vient d'être pris."); renderTimes(); return; }
+
+ const booking = { id: Date.now(), name: name, phone: phone, serviceName: service.name, price: service.price, duration: service.duration, barber: barber.id, barberName: barber.name, date: date, time: time, status: "Pending" };
+ data.bookings.push(booking);
+ await save(true); renderAppointments(); renderTimes();
+ $("customer").value = ""; $("customerPhone").value = "";
+
+ const waNum = data.salon.whatsapp || data.salon.phone.replace(/\D/g, "");
+ const msg = encodeURIComponent("Hello " + data.salon.name + "! New booking:\n• Name: " + name + "\n• Service: " + service.name + " ($" + Number(service.price).toFixed(2) + ")\n• Barber: " + barber.name + "\n• Date: " + date + " at " + time);
+ const waLink = waNum ? '<a class="btn-whatsapp" href="https://wa.me/' + waNum + '?text=' + msg + '" target="_blank" rel="noopener">💬 ' + t("whatsapp_btn") + '</a>' : "";
+ const icsLink = '<a class="btn-calendar" href="' + buildIcsUrl(booking) + '" download="ags-salon-' + date + '.ics">📅 ' + t("calendar_btn") + '</a>';
+
+ $("bookingResult").innerHTML = '<div class="success"><strong>' + t("booking_ok") + '</strong><br><br><strong>' + t("lbl_name") + ' :</strong> ' + esc(name) + ' (' + esc(phone) + ')<br><strong>' + t("lbl_service") + ' :</strong> ' + esc(service.name) + ' ($' + Number(service.price).toFixed(2) + ')<br><strong>' + t("lbl_barber") + ' :</strong> ' + esc(barber.name) + '<br><strong>' + t("lbl_date") + ' :</strong> ' + esc(date) + ' — ' + esc(time) + '<div class="action-stack">' + waLink + icsLink + '</div></div>';
+ toast(t("booking_ok"));
+}
+
+function renderServices() {
+ $("serviceList").innerHTML = data.services.map(s =>
+   '<div class="item"><div class="grid-2"><div><label>' + t("lbl_svc_name") + '</label><input id="sn' + s.id + '" value="' + esc(s.name) + '"></div><div class="grid-2"><div><label>' + t("lbl_price") + '</label><input id="sp' + s.id + '" type="number" min="0" step="0.01" value="' + s.price + '"></div><div><label>' + t("lbl_duration") + '</label><input id="sd' + s.id + '" type="number" min="5" step="5" value="' + s.duration + '"></div></div></div><button class="sm" onclick="editService(' + s.id + ')">' + t("btn_save") + '</button><button class="sm danger" onclick="deleteService(' + s.id + ')">' + t("btn_delete") + '</button></div>'
+ ).join("");
+}
+
+function resetDefaultServices() {
+ ask("Charger les tarifs recommandés ($35 / $50) ?", () => {
+   data.services = recommendedServices.map(s => Object.assign({}, s));
+   save(); renderAll(); toast("Tarifs mis à jour !");
+ });
+}
+
+function addService() {
+ const name = $("newService").value.trim(), price = Number($("newPrice").value), duration = Number($("newDuration").value);
+ if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(duration) || duration < 5) return alert("Valeurs invalides.");
+ data.services.push({ id: Date.now(), name: name, price: price, duration: duration });
+ save(); $("newService").value = ""; $("newPrice").value = ""; renderAll(); toast("Ajouté !");
+}
+
+function editService(id) {
+ const s = data.services.find(x => x.id === id);
+ const name = $("sn" + id).value.trim(), price = Number($("sp" + id).value), duration = Number($("sd" + id).value);
+ if (!name || price < 0 || !Number.isInteger(duration) || duration < 5) return alert("Valeurs invalides.");
+ Object.assign(s, { name: name, price: price, duration: duration });
+ save(); renderAll(); toast("Enregistré !");
+}
+
+function deleteService(id) {
+ ask("Supprimer cette prestation ?", () => {
+   data.services = data.services.filter(s => s.id !== id);
+   save(); renderAll();
+ });
+}
+
+function renderStaff() {
+ $("staffList").innerHTML = data.barbers.map(b =>
+   '<div class="item"><strong>' + esc(b.name) + '</strong> <span class="badge ' + (b.active ? "badge-confirmed" : "badge-canceled") + '">' + (b.active ? t("available") : t("unavailable")) + '</span><br><button class="sm secondary" onclick="toggleBarber(' + b.id + ')">' + (b.active ? t("btn_deactivate") : t("btn_activate")) + '</button><button class="sm danger" onclick="deleteBarber(' + b.id + ')">' + t("btn_delete") + '</button></div>'
+ ).join("");
+ const prevFlt = $("filterBarber").value || "all";
+ $("filterBarber").innerHTML = '<option value="all">' + t("opt_all") + '</option>' + data.barbers.map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join("");
+ $("filterBarber").value = prevFlt;
+}
+
+function addBarber() {
+ const name = $("newBarber").value.trim();
+ if (!name) return alert("Entrez un nom.");
+ data.barbers.push({ id: Date.now(), name: name, active: true });
+ $("newBarber").value = ""; save(); renderAll();
+}
+
+function toggleBarber(id) {
+ const b = data.barbers.find(x => x.id === id);
+ b.active = !b.active; save(); renderAll();
+}
+
+function deleteBarber(id) {
+ ask("Supprimer ce coiffeur ?", () => {
+   data.barbers = data.barbers.filter(b => b.id !== id);
+   save(); renderAll();
+ });
+}
+
+function resetFilters() {
+ $("filterDate").value = ""; $("filterBarber").value = "all"; $("filterStatus").value = "all";
+ renderAppointments();
+}
+
+function renderAppointments() {
+ const isPending = b => b.status === "Pending" || b.status === "En attente";
+ const isConfirmed = b => b.status === "Confirmed" || b.status === "Confirmé";
+ const isCanceled = b => b.status === "Canceled" || b.status === "Annulé";
+
+ const pending = data.bookings.filter(isPending).length;
+ $("pendingCount").textContent = pending ? "(" + pending + ")" : "";
+
+ const fDate = $("filterDate").value, fBarber = $("filterBarber").value, fStatus = $("filterStatus").value;
+ const filtered = data.bookings.filter(b => {
+   if (fDate && b.date !== fDate) return false;
+   if (fBarber && fBarber !== "all" && String(b.barber) !== fBarber) return false;
+   if (fStatus === "pending" && !isPending(b)) return false;
+   if (fStatus === "confirmed" && !isConfirmed(b)) return false;
+   if (fStatus === "canceled" && !isCanceled(b)) return false;
+   return true;
+ });
+
+ const totalRevenue = filtered.filter(b => !isCanceled(b)).reduce((sum, b) => sum + Number(b.price || 0), 0);
+ $("apptStats").innerHTML = '<span>' + (lang === "fr" ? "Rendez-vous affichés" : "Displayed") + ' : ' + filtered.length + '</span><span>' + (lang === "fr" ? "Total estimé" : "Est. Total") + ' : $' + totalRevenue.toFixed(2) + '</span>';
+
+ const listEl = $("appointmentList");
+ listEl.innerHTML = "";
+ if (!filtered.length) { listEl.innerHTML = '<p class="muted">' + t("no_bookings") + '</p>'; return; }
+
+ filtered.slice().reverse().forEach(b => {
+   const badgeClass = isConfirmed(b) ? "badge-confirmed" : isCanceled(b) ? "badge-canceled" : "badge-pending";
+   const statusLabel = isConfirmed(b) ? t("status_confirmed") : isCanceled(b) ? t("status_canceled") : t("status_pending");
+   const row = document.createElement("div"); row.className = "item";
+   const top = document.createElement("div");
+   top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
+   top.innerHTML = '<strong>' + esc(b.name) + ' — ' + esc(b.serviceName) + '</strong><span class="badge ' + badgeClass + '">' + statusLabel + '</span>';
+   row.appendChild(top);
+
+   const info = document.createElement("p"); info.className = "muted";
+   info.textContent = b.date + " · " + b.time + " · " + b.barberName + " · $" + Number(b.price).toFixed(2);
+   row.appendChild(info);
+
+   const telP = document.createElement("p"); telP.className = "muted";
+   const telA = document.createElement("a"); telA.href = "tel:" + b.phone; telA.textContent = b.phone;
+   telP.appendChild(telA); row.appendChild(telP);
+
+   if (!isCanceled(b)) {
+     if (!isConfirmed(b)) {
+       const btnOk = document.createElement("button"); btnOk.className = "sm"; btnOk.textContent = t("btn_confirm_appt");
+       btnOk.onclick = () => confirmBooking(b.id); row.appendChild(btnOk);
+     }
+     const btnCancel = document.createElement("button"); btnCancel.className = "sm danger"; btnCancel.textContent = t("btn_cancel_appt");
+     btnCancel.onclick = () => cancelBooking(b.id); row.appendChild(btnCancel);
+   }
+   listEl.appendChild(row);
+ });
+}
+
+function confirmBooking(id) {
+ const b = data.bookings.find(x => x.id === id);
+ if (b) b.status = "Confirmed";
+ save(); renderAppointments(); renderTimes();
+}
+
+function cancelBooking(id) {
+ ask("Annuler ce rendez-vous ?", () => {
+   const b = data.bookings.find(x => x.id === id);
+   if (b) b.status = "Canceled";
+   save(); renderAppointments(); renderTimes();
+ });
+}
+
+function renderAll() {
+ renderHeader(); renderShowcase(); renderGallery(); renderDays();
+ renderClient(); renderServices(); renderStaff(); renderAppointments();
+}
+
+const today = new Date().toLocaleDateString("en-CA");
+$("date").min = today; $("date").value = today;
+setLang(lang);
+if (fbUrl) pullFromCloud();
+showPage("admin");
+</script>
+</body>
+</html>
