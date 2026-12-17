@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Créer mon salon — Réservation en ligne</title>
+<style>
+ * { box-sizing: border-box; }
+ body { margin: 0; background: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #18181b; line-height: 1.5; padding-bottom: 40px; }
+ header { background: radial-gradient(circle at top, #232329 0%, #0d0d0f 100%); color: #fff; text-align: center; padding: 38px 16px 30px; border-bottom: 3px solid #d4af37; }
+ header h1 { margin: 0 0 8px; font-size: 26px; }
+ header p { margin: 0 auto; max-width: 440px; color: #d4d4d8; font-size: 14px; }
+ main { max-width: 520px; margin: 0 auto; padding: 16px; }
+ .card { background: #fff; border-radius: 14px; padding: 22px; margin-bottom: 16px; box-shadow: 0 3px 14px rgba(0,0,0,.05); }
+ h2 { margin: 0 0 6px; font-size: 20px; }
+ label { display: block; font-weight: 600; font-size: 13px; margin-top: 14px; color: #374151; }
+ input { width: 100%; padding: 11px 12px; margin-top: 5px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; font-family: inherit; }
+ button { border: 0; border-radius: 9px; padding: 15px; font-size: 16px; font-weight: 800; width: 100%; margin-top: 20px; background: linear-gradient(135deg, #d4af37, #c49b27); color: #0f0f11; cursor: pointer; }
+ button:disabled { opacity: .6; }
+ .muted { font-size: 13px; color: #6b7280; margin: 4px 0; }
+ .err { color: #c53030; font-size: 14px; margin-top: 12px; font-weight: 600; }
+ .ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+ .warn { background: #fef9e7; border: 1px solid #e8d48a; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 12px; }
+ a.btn { display: block; text-align: center; text-decoration: none; padding: 12px; border-radius: 9px; font-weight: 700; font-size: 14px; margin-top: 10px; background: #0f0f11; color: #d4af37; }
+ .hidden { display: none; }
+ .link { word-break: break-all; font-size: 13px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; margin-top: 4px; }
+ .mine { border-top: 1px solid #e5e7eb; padding: 12px 0; }
+ .mine:first-of-type { border-top: 0; }
+ header { position: relative; }
+ .lang { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
+ .lang button { width: auto; margin: 0; padding: 5px 10px; font-size: 12px; background: rgba(255,255,255,.15); color: #fff; border-radius: 6px; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+ <div class="lang"><button onclick="setLang('fr')">FR</button><button onclick="setLang('en')">EN</button><button onclick="setLang('es')">ES</button></div>
+ <h1>Votre salon en ligne en 1 minute</h1>
+ <p>Vos clients réservent leur créneau depuis leur téléphone. Vous gérez vos tarifs, vos horaires et vos rendez-vous.</p>
+</header>
+<main>
+ <div id="mineCard" class="card hidden">
+   <h2>Mes salons (sur cet appareil)</h2>
+   <div id="mineList"></div>
+ </div>
+ <div id="formCard" class="card">
+   <h2>Créer mon salon</h2>
+   <p class="muted">Ensuite, vous pourrez changer vos tarifs, vos horaires, vos photos et vos coiffeurs.</p>
+   <label for="name">Nom du salon</label><input id="name" autocomplete="organization">
+   <label for="address">Adresse</label><input id="address" autocomplete="street-address">
+   <label for="whatsapp">Numéro WhatsApp (avec l'indicatif pays, sans +)</label><input id="whatsapp" type="tel" placeholder="12065550100">
+   <label for="pin">Code PIN pour votre espace de gestion (4 à 6 chiffres)</label><input id="pin" type="password" inputmode="numeric" maxlength="6">
+   <button id="go" onclick="createSalon()">Créer mon salon</button>
+   <div id="err" class="err"></div>
+ </div>
+ <div id="doneCard" class="card ok hidden">
+   <h2>Votre salon est prêt !</h2>
+   <p class="muted" style="color:#065f46">Lien pour vos clients (à partager, à mettre sur Instagram ou en QR code) :</p>
+   <div id="clientLink" class="link"></div>
+   <a id="clientBtn" class="btn" href="#">Voir la page client</a>
+   <p class="muted" style="color:#065f46;margin-top:16px">Votre espace de gestion (gardez-le pour vous) :</p>
+   <div id="adminLink" class="link"></div>
+   <a id="adminBtn" class="btn" href="#">Ouvrir ma gestion</a>
+   <div class="warn">Notez votre code PIN et enregistrez le lien de gestion dans vos favoris. Vous en aurez besoin pour revenir.</div>
+ </div>
+</main>
+<script>
+const FB = "https://ags-salon-default-rtdb.firebaseio.com";
+const BASE = location.origin + location.pathname.replace(/[^\/]*$/, "");
+const $ = id => document.getElementById(id);
+const TR = {
+ "Votre salon en ligne en 1 minute": { en: "Your salon online in 1 minute", es: "Su salón en línea en 1 minuto" },
+ "Vos clients réservent leur créneau depuis leur téléphone. Vous gérez vos tarifs, vos horaires et vos rendez-vous.": { en: "Your clients book from their phone. You manage your prices, hours and appointments.", es: "Sus clientes reservan desde el teléfono. Usted gestiona sus precios, horarios y citas." },
+ "Mes salons (sur cet appareil)": { en: "My salons (on this device)", es: "Mis salones (en este dispositivo)" },
+ "Créer mon salon": { en: "Create my salon", es: "Crear mi salón" },
+ "Ensuite, vous pourrez changer vos tarifs, vos horaires, vos photos et vos coiffeurs.": { en: "You can then change your prices, hours, photos and barbers.", es: "Después podrá cambiar sus precios, horarios, fotos y barberos." },
+ "Nom du salon": { en: "Salon name", es: "Nombre del salón" },
+ "Adresse": { en: "Address", es: "Dirección" },
+ "Numéro WhatsApp (avec l'indicatif pays, sans +)": { en: "WhatsApp number (with country code, no +)", es: "Número de WhatsApp (con código de país, sin +)" },
+ "Code PIN pour votre espace de gestion (4 à 6 chiffres)": { en: "PIN for your management area (4 to 6 digits)", es: "PIN para su espacio de gestión (4 a 6 dígitos)" },
+ "Votre salon est prêt !": { en: "Your salon is ready!", es: "¡Su salón está listo!" },
+ "Lien pour vos clients (à partager, à mettre sur Instagram ou en QR code) :": { en: "Link for your clients (share it, put it on Instagram or in a QR code):", es: "Enlace para sus clientes (compártalo, póngalo en Instagram o en un código QR):" },
+ "Voir la page client": { en: "View client page", es: "Ver la página de clientes" },
+ "Votre espace de gestion (gardez-le pour vous) :": { en: "Your management area (keep it private):", es: "Su espacio de gestión (guárdelo para usted):" },
+ "Ouvrir ma gestion": { en: "Open my management", es: "Abrir mi gestión" },
+ "Notez votre code PIN et enregistrez le lien de gestion dans vos favoris. Vous en aurez besoin pour revenir.": { en: "Write down your PIN and bookmark the management link. You will need them to come back.", es: "Anote su PIN y guarde el enlace de gestión en favoritos. Los necesitará para volver." },
+ "Ma gestion": { en: "My management", es: "Mi gestión" },
+ "Page client": { en: "Client page", es: "Página de clientes" },
+ "Indiquez le nom et l'adresse du salon.": { en: "Enter the salon name and address.", es: "Indique el nombre y la dirección del salón." },
+ "Le code PIN doit avoir 4 à 6 chiffres.": { en: "The PIN must have 4 to 6 digits.", es: "El PIN debe tener de 4 a 6 dígitos." },
+ "Impossible de créer le salon pour le moment. Réessayez dans un instant.": { en: "Could not create the salon right now. Try again in a moment.", es: "No se pudo crear el salón. Inténtelo de nuevo en un momento." },
+ "Réservez votre créneau en ligne en quelques secondes.": { en: "Book your slot online in a few seconds.", es: "Reserve su cita en línea en unos segundos." },
+ "Coupe": { en: "Haircut", es: "Corte" },
+ "Coupe + Barbe": { en: "Haircut + Beard", es: "Corte + Barba" },
+ "Coiffeur 1": { en: "Barber 1", es: "Barbero 1" }
+};
+let lang = "fr";
+try { lang = localStorage.getItem("agsLang") || "fr"; } catch (e) {}
+if (!["fr", "en", "es"].includes(lang)) lang = "fr";
+function tr(m) { const e = TR[m]; return (e && e[lang]) || m; }
+function applyLang() {
+ document.documentElement.lang = lang;
+ const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentNode.tagName === "SCRIPT" || !n.nodeValue.trim()) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+ let n;
+ while ((n = w.nextNode())) {
+   if (n._fr === undefined) n._fr = n.nodeValue.trim();
+   const e = TR[n._fr];
+   n.nodeValue = (e && e[lang]) ? e[lang] : n._fr;
+ }
+}
+function setLang(l) { lang = l; try { localStorage.setItem("agsLang", l); } catch (e) {} applyLang(); }
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function slug(s) {
+ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "salon";
+}
+function rid() {
+ const c = "abcdefghjkmnpqrstuvwxyz23456789"; let r = "";
+ for (let i = 0; i < 4; i++) r += c[Math.floor(Math.random() * c.length)];
+ return r;
+}
+const links = id => ({ client: BASE + "Coiffure.html?salon=" + id, admin: BASE + "Gestion.html?salon=" + id });
+
+function getMine() { try { return JSON.parse(localStorage.getItem("mySalons")) || []; } catch (e) { return []; } }
+function renderMine() {
+ const list = getMine();
+ $("mineCard").classList.toggle("hidden", !list.length);
+ $("mineList").innerHTML = list.map(s => {
+   const l = links(s.id);
+   return '<div class="mine"><strong>' + esc(s.name) + '</strong><a class="btn" href="' + l.admin + '">Ma gestion</a><a class="btn" style="background:#f3f4f6;color:#18181b" href="' + l.client + '">Page client</a></div>';
+ }).join("");
+}
+
+async function createSalon() {
+ const name = $("name").value.trim(), address = $("address").value.trim();
+ const whatsapp = $("whatsapp").value.replace(/\D/g, ""), pin = $("pin").value.trim();
+ const err = $("err"); err.textContent = "";
+ if (!name || !address) { err.textContent = tr("Indiquez le nom et l'adresse du salon."); return; }
+ if (!/^\d{4,6}$/.test(pin)) { err.textContent = tr("Le code PIN doit avoir 4 à 6 chiffres."); return; }
+ const id = slug(name) + "-" + rid();
+ const data = {
+   salon: { name: name, bio: tr("Réservez votre créneau en ligne en quelques secondes."), address: address, phone: "", whatsapp: whatsapp, logo: "", pin: pin },
+   days: [false, true, true, true, true, true, true], open: "09:00", close: "19:00",
+   services: [
+     { id: 1, name: tr("Coupe"), price: 25, duration: 30 },
+     { id: 2, name: tr("Coupe + Barbe"), price: 40, duration: 60 }
+   ],
+   barbers: [{ id: 1, name: tr("Coiffeur 1"), active: true }],
+   gallery: []
+ };
+ $("go").disabled = true;
+ try {
+   const res = await fetch(FB + "/salons/" + id + ".json", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+   if (!res.ok) throw new Error("http " + res.status);
+ } catch (e) {
+   err.textContent = tr("Impossible de créer le salon pour le moment. Réessayez dans un instant.");
+   $("go").disabled = false; return;
+ }
+ const mine = getMine(); mine.push({ id: id, name: name });
+ try { localStorage.setItem("mySalons", JSON.stringify(mine)); } catch (e) {}
+ const l = links(id);
+ $("clientLink").textContent = l.client; $("clientBtn").href = l.client;
+ $("adminLink").textContent = l.admin; $("adminBtn").href = l.admin;
+ $("formCard").classList.add("hidden"); $("doneCard").classList.remove("hidden");
+ renderMine(); applyLang();
+ window.scrollTo({ top: 0, behavior: "smooth" });
+}
+renderMine(); applyLang();
+</script>
+</body>
+</html>
