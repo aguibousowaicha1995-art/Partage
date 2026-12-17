@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Contrôle des salons</title>
+<style>
+ * { box-sizing: border-box; }
+ body { margin: 0; background: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #18181b; line-height: 1.5; padding-bottom: 40px; }
+ header { background: #0f0f11; color: #fff; padding: 26px 16px; text-align: center; border-bottom: 3px solid #d4af37; }
+ header h1 { margin: 0; font-size: 22px; }
+ header p { margin: 6px 0 0; color: #d4d4d8; font-size: 14px; }
+ main { max-width: 640px; margin: 0 auto; padding: 16px; }
+ .card { background: #fff; border-radius: 14px; padding: 18px; margin-bottom: 12px; box-shadow: 0 3px 14px rgba(0,0,0,.05); }
+ label { display: block; font-weight: 600; font-size: 13px; margin-top: 12px; }
+ input { width: 100%; padding: 11px 12px; margin-top: 5px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+ button { border: 0; border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 700; background: #0f0f11; color: #fff; cursor: pointer; margin: 8px 6px 0 0; }
+ button.gold { background: linear-gradient(135deg, #d4af37, #c49b27); color: #0f0f11; width: 100%; padding: 13px; font-size: 16px; margin: 16px 0 0; }
+ button.red { background: #c53030; }
+ button.grey { background: #f3f4f6; color: #18181b; border: 1px solid #e5e7eb; }
+ .muted { font-size: 13px; color: #6b7280; margin: 2px 0; word-break: break-all; }
+ .err { color: #c53030; font-weight: 600; font-size: 14px; margin-top: 10px; }
+ .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+ .on { background: #d1fae5; color: #065f46; }
+ .off { background: #fee2e2; color: #991b1b; }
+ .hidden { display: none; }
+ a { color: #2563eb; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><h1>Contrôle des salons</h1><p id="count"></p></header>
+<main>
+ <div id="loginCard" class="card">
+   <label for="email">E-mail administrateur</label><input id="email" type="email" autocomplete="username">
+   <label for="pass">Mot de passe</label><input id="pass" type="password" autocomplete="current-password">
+   <div id="err" class="err"></div>
+   <div id="uidWrap" class="hidden"><label for="uidBox">Votre identifiant (UID) à copier :</label><input id="uidBox" readonly onclick="this.select()"></div>
+   <button class="gold" onclick="login()">Se connecter</button>
+ </div>
+ <div id="app" class="hidden">
+   <input id="q" placeholder="Rechercher un salon…" oninput="render()" style="margin:0 0 12px">
+   <div id="list"></div>
+   <button class="grey" onclick="logout()">Déconnexion</button>
+ </div>
+</main>
+<script>
+const DB = "https://ags-salon-default-rtdb.firebaseio.com";
+const API_KEY = "AIzaSyC9v58awgnWr87aSAB5N31a8lJqrnStVdE";
+const BASE = location.origin + location.pathname.replace(/[^\/]*$/, "");
+const KEY = "agsAuth_ctrl";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let auth = null, rows = [];
+
+async function authCall(kind, body) {
+ const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" + kind + "?key=" + API_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+ const j = await r.json();
+ if (!r.ok) throw new Error((j.error && j.error.message) || "ERROR");
+ return j;
+}
+function setAuth(j) {
+ auth = { idToken: j.idToken, refreshToken: j.refreshToken, uid: j.localId, exp: Date.now() + Number(j.expiresIn) * 1000 };
+ try { localStorage.setItem(KEY, JSON.stringify({ r: auth.refreshToken })); } catch (e) {}
+}
+async function refreshAuth(rt) {
+ const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + API_KEY, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt) });
+ const j = await r.json();
+ if (!r.ok) throw new Error("refresh");
+ setAuth({ idToken: j.id_token, refreshToken: j.refresh_token, localId: j.user_id, expiresIn: j.expires_in });
+}
+async function db(path, method, body, extra) {
+ if (Date.now() > auth.exp - 60000) await refreshAuth(auth.refreshToken);
+ const opts = { method: method || "GET" };
+ if (body !== undefined) { opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(body); }
+ const r = await fetch(DB + "/" + path + ".json?auth=" + encodeURIComponent(auth.idToken) + (extra || ""), opts);
+ if (!r.ok) throw new Error(String(r.status));
+ return r.json();
+}
+
+async function login() {
+ $("err").textContent = "";
+ try { setAuth(await authCall("signInWithPassword", { email: $("email").value.trim(), password: $("pass").value, returnSecureToken: true })); }
+ catch (e) { $("err").textContent = "E-mail ou mot de passe incorrect."; return; }
+ await load();
+}
+function logout() { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+
+async function load() {
+ let ids;
+ try { ids = Object.keys((await db("salons", "GET", undefined, "&shallow=true")) || {}); }
+ catch (e) {
+   const uid = auth.uid; auth = null;
+   $("err").textContent = "Ce compte n'est pas encore administrateur. Copiez l'identifiant ci-dessous et envoyez-le moi.";
+   $("uidBox").value = uid; $("uidWrap").classList.remove("hidden");
+   $("loginCard").classList.remove("hidden"); $("app").classList.add("hidden"); return;
+ }
+ $("loginCard").classList.add("hidden"); $("app").classList.remove("hidden");
+ rows = await Promise.all(ids.map(async id => {
+   const [pub, st] = await Promise.all([db("salons/" + encodeURIComponent(id) + "/public").catch(() => null), db("salons/" + encodeURIComponent(id) + "/status").catch(() => null)]);
+   return { id: id, pub: pub || {}, status: st === "suspended" ? "suspended" : "active" };
+ }));
+ rows.sort((a, b) => String((a.pub.salon || {}).name || a.id).localeCompare(String((b.pub.salon || {}).name || b.id)));
+ render();
+}
+
+function render() {
+ const q = $("q").value.trim().toLowerCase();
+ const on = rows.filter(r => r.status === "active").length;
+ $("count").textContent = rows.length + " salon(s) · " + on + " actif(s) · " + (rows.length - on) + " suspendu(s)";
+ const shown = rows.filter(r => !q || (String((r.pub.salon || {}).name || "") + " " + r.id).toLowerCase().indexOf(q) >= 0);
+ $("list").innerHTML = shown.length ? shown.map(r => {
+   const s = r.pub.salon || {}, active = r.status === "active";
+   return '<div class="card"><strong>' + esc(s.name || "(sans nom)") + '</strong> <span class="badge ' + (active ? "on" : "off") + '">' + (active ? "Actif" : "Suspendu") + '</span>' +
+     '<p class="muted">' + esc(s.address || "") + '</p><p class="muted">' + esc(r.id) + '</p>' +
+     '<a href="' + BASE + 'Coiffure.html?salon=' + encodeURIComponent(r.id) + '" target="_blank" rel="noopener">Voir la page client</a><br>' +
+     (active ? '<button class="red" data-act="suspended" data-id="' + esc(r.id) + '">Suspendre</button>' : '<button data-act="active" data-id="' + esc(r.id) + '">Réactiver</button>') +
+     '<button class="grey" data-act="delete" data-id="' + esc(r.id) + '">Supprimer</button></div>';
+ }).join("") : '<p class="muted">Aucun salon.</p>';
+}
+
+$("list").addEventListener("click", async e => {
+ const b = e.target.closest("button[data-act]");
+ if (!b) return;
+ const id = b.dataset.id, act = b.dataset.act, row = rows.find(r => r.id === id);
+ try {
+   if (act === "delete") {
+     if (!confirm("Supprimer définitivement ce salon et toutes ses réservations ?")) return;
+     await db("salons/" + encodeURIComponent(id), "DELETE");
+     rows = rows.filter(r => r.id !== id);
+   } else {
+     await db("salons/" + encodeURIComponent(id) + "/status", "PUT", act);
+     row.status = act;
+   }
+ } catch (err) { alert("Action impossible (" + err.message + ")."); }
+ render();
+});
+
+(async () => {
+ try {
+   const s = JSON.parse(localStorage.getItem(KEY));
+   if (s && s.r) { await refreshAuth(s.r); await load(); }
+ } catch (e) { auth = null; }
+})();
+</script>
+</body>
+</html>
